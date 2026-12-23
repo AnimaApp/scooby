@@ -13,6 +13,7 @@ workflows:
       - run-scooby-fidelity-regression-tests:
           context: anima-prod
       - scooby-update-status:
+          context: anima-prod
           requires:
             - run-scooby-regression-tests
             - run-scooby-fidelity-tests
@@ -190,6 +191,8 @@ jobs:
   scooby-update-status:
     docker:
       - image: node:16-bullseye
+    environment:
+      SCOOBY_AWS_S3_BUCKET: scooby-testing-production
     steps:
       - setup-dependencies
       - setup-scooby
