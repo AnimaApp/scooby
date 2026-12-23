@@ -198,7 +198,13 @@ jobs:
       - setup-scooby
       - run:
           name: "Update GitHub status"
-          command: "scooby update-status"
+          # A token from the Scooby GitHub App, minted for this run (valid one hour): no stored token to expire.
+          command: |
+            if [ -n "${SCOOBY_GITHUB_APP_ID:-}" ]; then
+              token="$(GITHUB_APP_ID="$SCOOBY_GITHUB_APP_ID" GITHUB_APP_PRIVATE_KEY="$SCOOBY_GITHUB_APP_PRIVATE_KEY" node scripts/ci/github-app-token.mjs)"
+              export SCOOBY_GITHUB_ACCESS_TOKEN="$token"
+            fi
+            scooby update-status
 
   deploy-scooby-web-ui:
     docker:
