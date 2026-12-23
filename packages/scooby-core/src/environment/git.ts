@@ -31,39 +31,27 @@ export async function getDefaultBranch(): Promise<string> {
   return "main";
 }
 
-async function getLatestMainBranchCommitHashes(): Promise<string[]> {
-  const git = simpleGit({ trimmed: true });
+// Main commits, starting at the merge base, that may hold the reference snapshot. Main only gets
+// a snapshot when a commit triggers the tests, which can be dozens of commits apart. The default
+// backtracking is 100; this list leaves room for --max-backtracking up to 500.
+const MAX_BASE_COMMITS = 501;
 
-  const rawLatestCommits = await git.raw([
+export async function getLatestBaseCommitHashes(): Promise<string[]> {
+  const git = simpleGit({ trimmed: true });
+  const baseCommit = await getBaseCommitHash();
+
+  const rawBaseCommits = await git.raw([
     "--no-pager",
     "log",
-    await getDefaultBranch(),
-    "--decorate=short",
+    "--first-parent",
     "--format=%H",
     "-n",
-    "100",
+    String(MAX_BASE_COMMITS),
+    baseCommit,
   ]);
 
-  return rawLatestCommits
+  return rawBaseCommits
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
-}
-
-export async function getLatestBaseCommitHashes(): Promise<string[]> {
-  const baseCommit = await getBaseCommitHash();
-  const latestMainCommits = await getLatestMainBranchCommitHashes();
-
-  const baseIndex = latestMainCommits.findIndex(
-    (commit) => commit === baseCommit
-  );
-  if (baseIndex < 0) {
-    console.error(
-      `base commit '${baseCommit}' could not be found in the latestMainCommits:`,
-      latestMainCommits
-    );
-    throw new Error("unable to determine latest base commits");
-  }
-
-  return latestMainCommits.slice(baseIndex, baseIndex + 30);
 }

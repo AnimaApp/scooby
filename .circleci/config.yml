@@ -5,10 +5,15 @@ workflows:
   scooby:
     jobs:
       - build-and-test
-      - run-scooby-regression-tests
-      - run-scooby-fidelity-tests
-      - run-scooby-fidelity-regression-tests
+      # The Scooby AWS keys live in the anima-prod context since the Dec 2026 key rotation.
+      - run-scooby-regression-tests:
+          context: anima-prod
+      - run-scooby-fidelity-tests:
+          context: anima-prod
+      - run-scooby-fidelity-regression-tests:
+          context: anima-prod
       - scooby-update-status:
+          context: anima-prod
           requires:
             - run-scooby-regression-tests
             - run-scooby-fidelity-tests
@@ -62,7 +67,7 @@ workflows:
 jobs:
   build-and-test:
     docker:
-      - image: node:16
+      - image: node:16-bullseye
     steps:
       - setup-dependencies
       - run:
@@ -77,7 +82,10 @@ jobs:
 
   run-scooby-regression-tests:
     docker:
-      - image: node:16
+      - image: node:16-bullseye
+    environment:
+      # scooby-testing-development is gone; the self-tests write under repositories/scooby/ here.
+      SCOOBY_AWS_S3_BUCKET: scooby-testing-production
     steps:
       - setup-dependencies
       - setup-scooby
@@ -111,7 +119,10 @@ jobs:
 
   run-scooby-fidelity-tests:
     docker:
-      - image: node:16
+      - image: node:16-bullseye
+    environment:
+      # scooby-testing-development is gone; the self-tests write under repositories/scooby/ here.
+      SCOOBY_AWS_S3_BUCKET: scooby-testing-production
     steps:
       - setup-dependencies
       - setup-scooby
@@ -142,7 +153,10 @@ jobs:
 
   run-scooby-fidelity-regression-tests:
     docker:
-      - image: node:16
+      - image: node:16-bullseye
+    environment:
+      # scooby-testing-development is gone; the self-tests write under repositories/scooby/ here.
+      SCOOBY_AWS_S3_BUCKET: scooby-testing-production
     steps:
       - setup-dependencies
       - setup-scooby
@@ -176,17 +190,25 @@ jobs:
 
   scooby-update-status:
     docker:
-      - image: node:16
+      - image: node:16-bullseye
+    environment:
+      SCOOBY_AWS_S3_BUCKET: scooby-testing-production
     steps:
       - setup-dependencies
       - setup-scooby
       - run:
           name: "Update GitHub status"
-          command: "scooby update-status"
+          # A token from the Scooby GitHub App, minted for this run (valid one hour): no stored token to expire.
+          command: |
+            if [ -n "${SCOOBY_GITHUB_APP_ID:-}" ]; then
+              token="$(GITHUB_APP_ID="$SCOOBY_GITHUB_APP_ID" GITHUB_APP_PRIVATE_KEY="$SCOOBY_GITHUB_APP_PRIVATE_KEY" node scripts/ci/github-app-token.mjs)"
+              export SCOOBY_GITHUB_ACCESS_TOKEN="$token"
+            fi
+            scooby update-status
 
   deploy-scooby-web-ui:
     docker:
-      - image: node:16
+      - image: node:16-bullseye
     steps:
       - setup-dependencies
       - run:
@@ -210,7 +232,7 @@ jobs:
 
   deploy-npm-packages:
     docker:
-      - image: node:16
+      - image: node:16-bullseye
     steps:
       - run:
           name: Set npm registry
@@ -267,13 +289,15 @@ jobs:
 
   patch-request-npm-packages-deploy-approval-github-status:
     docker:
-      - image: node:16
+      - image: node:16-bullseye
     steps:
       - checkout
       - run:
           name: "Install Ubuntu dependencies"
           command: |
-            apt-get -y update
+            # Bullseye has moved to archive.debian.org; deb.debian.org now lists packages it no longer serves.
+            sed -i 's|deb.debian.org|archive.debian.org|g' /etc/apt/sources.list
+            apt-get -o Acquire::Check-Valid-Until=false -y update
             apt-get install -y jq curl
       - run:
           name: "Patching Approval status"
@@ -290,7 +314,9 @@ commands:
       - run:
           name: "Install Ubuntu dependencies"
           command: |
-            apt-get -y update
+            # Bullseye has moved to archive.debian.org; deb.debian.org now lists packages it no longer serves.
+            sed -i 's|deb.debian.org|archive.debian.org|g' /etc/apt/sources.list
+            apt-get -o Acquire::Check-Valid-Until=false -y update
             apt-get install -y libasound2 libgconf-2-4 libatk1.0-0 libatk-bridge2.0-0 libgdk-pixbuf2.0-0 libgtk-3-0 libgbm-dev libnss3-dev libxss-dev chromium jq curl rsync
 
   setup-scooby:
