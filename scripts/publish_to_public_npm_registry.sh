@@ -23,7 +23,14 @@ for package in `ls packages`; do
   PACKAGE_PATH=packages/$package
   pushd $PACKAGE_PATH
 
-  yarn publish --access public
+  # lerna versions packages independently, so a release only bumps the packages that changed;
+  # npm refuses to publish a version twice, which would stop the loop before the bumped ones
+  NAME_VERSION="$(node -p "const p = require('./package.json'); p.name + '@' + p.version")"
+  if [ -n "$(npm view "$NAME_VERSION" version --registry https://registry.npmjs.org 2>/dev/null || true)" ]; then
+    echo "$NAME_VERSION is already on npm, skipping"
+  else
+    yarn publish --access public
+  fi
 
   popd
 done
