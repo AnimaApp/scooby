@@ -5,9 +5,13 @@ workflows:
   scooby:
     jobs:
       - build-and-test
-      - run-scooby-regression-tests
-      - run-scooby-fidelity-tests
-      - run-scooby-fidelity-regression-tests
+      # The Scooby AWS keys live in the anima-prod context since the Dec 2026 key rotation.
+      - run-scooby-regression-tests:
+          context: anima-prod
+      - run-scooby-fidelity-tests:
+          context: anima-prod
+      - run-scooby-fidelity-regression-tests:
+          context: anima-prod
       - scooby-update-status:
           requires:
             - run-scooby-regression-tests
