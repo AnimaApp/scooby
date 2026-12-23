@@ -2,7 +2,10 @@ FROM node:16-bullseye
 
 WORKDIR /usr/src/app
 
-RUN apt-get -y update && apt-get -y upgrade && \
+# bullseye's security updates are only complete on archive.debian.org now
+RUN sed -i 's|deb.debian.org|archive.debian.org|g' /etc/apt/sources.list && \
+    echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99archive && \
+    apt-get -y update && apt-get -y upgrade && \
     apt-get install -y libasound2 libgconf-2-4 \
     libatk1.0-0 libatk-bridge2.0-0 libgdk-pixbuf2.0-0 \
     libgtk-3-0 libgbm-dev libnss3-dev libxss-dev chromium
