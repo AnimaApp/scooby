@@ -82,6 +82,9 @@ jobs:
   run-scooby-regression-tests:
     docker:
       - image: node:16-bullseye
+    environment:
+      # scooby-testing-development is gone; the self-tests write under repositories/scooby/ here.
+      SCOOBY_AWS_S3_BUCKET: scooby-testing-production
     steps:
       - setup-dependencies
       - setup-scooby
@@ -116,6 +119,9 @@ jobs:
   run-scooby-fidelity-tests:
     docker:
       - image: node:16-bullseye
+    environment:
+      # scooby-testing-development is gone; the self-tests write under repositories/scooby/ here.
+      SCOOBY_AWS_S3_BUCKET: scooby-testing-production
     steps:
       - setup-dependencies
       - setup-scooby
@@ -147,6 +153,9 @@ jobs:
   run-scooby-fidelity-regression-tests:
     docker:
       - image: node:16-bullseye
+    environment:
+      # scooby-testing-development is gone; the self-tests write under repositories/scooby/ here.
+      SCOOBY_AWS_S3_BUCKET: scooby-testing-production
     steps:
       - setup-dependencies
       - setup-scooby
