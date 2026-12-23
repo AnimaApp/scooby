@@ -224,6 +224,10 @@ jobs:
           fingerprints:
             - "bd:99:72:30:29:12:68:78:23:5a:b1:c5:d3:28:3e:5f"
       - run:
+          name: "Push with the write deploy key only"
+          # the read-only checkout key is also loaded; GitHub would accept it first and then refuse the push
+          command: git config --global core.sshCommand "ssh -i ~/.ssh/id_rsa_bd99723029126878235ab1c5d3283e5f -o IdentitiesOnly=yes"
+      - run:
           name: "Add Jekyll disable file"
           command: "touch ./packages/scooby-web/dist/.nojekyll"
       - run:
@@ -244,6 +248,10 @@ jobs:
       - add_ssh_keys:
           fingerprints:
             - "bd:99:72:30:29:12:68:78:23:5a:b1:c5:d3:28:3e:5f"
+      - run:
+          name: "Push with the write deploy key only"
+          # the read-only checkout key is also loaded; GitHub would accept it first and then refuse the push
+          command: git config --global core.sshCommand "ssh -i ~/.ssh/id_rsa_bd99723029126878235ab1c5d3283e5f -o IdentitiesOnly=yes"
       - run:
           name: "Setting up bot account for PR creation"
           command: |
