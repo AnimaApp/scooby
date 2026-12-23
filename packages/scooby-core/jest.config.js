@@ -3,5 +3,6 @@ module.exports = {
   preset: "ts-jest",
   testEnvironment: "node",
   testPathIgnorePatterns: ["/node_modules/", ".*shared.test.*"],
-  testTimeout: 120000,
+  // the browser-rendering suites share a 2-CPU CI machine; a slow run passed 120 s and failed main
+  testTimeout: 300000,
 };
