@@ -4,7 +4,7 @@ import { TestEntry } from "../../types";
 import { downloadTestSnapshot } from "./snapshot";
 
 // Max number of commits that the system will read backwards to find a valid reference commit
-const DEFAULT_MAX_REFERENCE_COMMIT_BACKTRACK = 25;
+const DEFAULT_MAX_REFERENCE_COMMIT_BACKTRACK = 100;
 
 export type LoadReferenceRequest = {
   snapshotName: string;
