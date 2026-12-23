@@ -19,9 +19,8 @@ if (!key.includes('BEGIN')) key = Buffer.from(key, 'base64').toString('utf8');
 // a key pasted into a single-line variable keeps its line breaks as \n
 key = key.replace(/\\n/g, '\n');
 
-const repository =
-  process.env.GITHUB_REPOSITORY ??
-  (process.env.CIRCLE_PROJECT_USERNAME && `${process.env.CIRCLE_PROJECT_USERNAME}/${process.env.CIRCLE_PROJECT_REPONAME}`);
+const { CIRCLE_PROJECT_USERNAME: owner, CIRCLE_PROJECT_REPONAME: repoName } = process.env;
+const repository = process.env.GITHUB_REPOSITORY || (owner && repoName && `${owner}/${repoName}`);
 if (!repository) fail('the repository is unknown (CIRCLE_PROJECT_USERNAME/CIRCLE_PROJECT_REPONAME or GITHUB_REPOSITORY)');
 
 const base64url = (value) => Buffer.from(value).toString('base64url');
@@ -33,7 +32,7 @@ const signature = createSign('RSA-SHA256').update(`${header}.${payload}`).sign(k
 const jwt = `${header}.${payload}.${signature}`;
 
 // node:https rather than fetch, so this also runs on Node 16
-const github = (method, path) =>
+const github = (method, path, body) =>
   new Promise((resolve) => {
     const req = request(
       {
@@ -45,7 +44,9 @@ const github = (method, path) =>
           accept: 'application/vnd.github+json',
           'x-github-api-version': '2022-11-28',
           'user-agent': 'anima-ci',
+          ...(body && { 'content-type': 'application/json' }),
         },
+        timeout: 30000,
       },
       (response) => {
         let raw = '';
@@ -61,10 +62,16 @@ const github = (method, path) =>
         });
       }
     );
+    req.on('timeout', () => req.destroy(new Error('timed out')));
     req.on('error', (error) => fail(`${method} ${path}: ${error.message}`));
-    req.end();
+    req.end(body && JSON.stringify(body));
   });
 
 const installation = await github('GET', `/repos/${repository}/installation`);
-const { token } = await github('POST', `/app/installations/${installation.id}/access_tokens`);
+if (!installation.id) fail(`no installation id for ${repository}`);
+// scoped to this repository, so the token cannot reach the app's other repositories
+const { token } = await github('POST', `/app/installations/${installation.id}/access_tokens`, {
+  repositories: [repository.split('/')[1]],
+});
+if (!token) fail('GitHub returned no token');
 process.stdout.write(token);
