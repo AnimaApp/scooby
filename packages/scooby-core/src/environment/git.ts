@@ -31,9 +31,10 @@ export async function getDefaultBranch(): Promise<string> {
   return "main";
 }
 
-// How many main commits, starting at the merge base, can hold the reference snapshot. Main only
-// gets a snapshot when a commit triggers the tests, which can be dozens of commits apart.
-const MAX_BASE_COMMITS = 101;
+// Main commits, starting at the merge base, that may hold the reference snapshot. Main only gets
+// a snapshot when a commit triggers the tests, which can be dozens of commits apart. The default
+// backtracking is 100; this list leaves room for --max-backtracking up to 500.
+const MAX_BASE_COMMITS = 501;
 
 export async function getLatestBaseCommitHashes(): Promise<string[]> {
   const git = simpleGit({ trimmed: true });
