@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# 1.28.0 (2026-12-23)
+
+
+### Bug Fixes
+
+* **core:** find the reference snapshot up to 100 commits behind the merge base ([#128](https://github.com/AnimaApp/scooby/issues/128)) ([35841fc](https://github.com/AnimaApp/scooby/commit/35841fc68292b7eae262200b4310fa9a152bbebd))
+
+
+
+
+
 # 1.27.0 (2024-02-13)
 
 
